@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GratisNieuwsbrievenCentrale.nl</title>
+<style>
+  :root{
+    --bg:#0b1020; --card:#121a33; --accent:#ff4d6d; --accent2:#3bd1ff;
+    --ok:#30d158; --txt:#eaf0ff; --muted:#8b97bd;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 50% -10%,#1b2a55 0%,var(--bg) 60%);
+    color:var(--txt); overflow-x:hidden;
+  }
+
+  /* unsubscribe knop "op de achtergrond" */
+  .unsub{
+    position:fixed; top:14px; right:16px; z-index:5;
+    background:transparent; border:1px solid #2b3a63; color:var(--muted);
+    font-size:12px; padding:6px 10px; border-radius:8px; cursor:pointer;
+    opacity:.45; transition:opacity .2s;
+  }
+  .unsub:hover{opacity:.9}
+
+  .wrap{min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:28px 16px 60px}
+  .brand{font-size:13px; letter-spacing:3px; color:var(--accent2); text-transform:uppercase; margin-bottom:10px}
+  h1{font-size:clamp(26px,5vw,46px); margin:0 0 6px; text-align:center; line-height:1.1}
+  .sub{color:var(--muted); margin:0 0 28px; text-align:center; max-width:560px}
+
+  .box{display:flex; gap:10px; width:min(560px,92vw)}
+  input{
+    flex:1; padding:16px 18px; font-size:16px; border-radius:12px;
+    border:1px solid #2b3a63; background:#0e1630; color:var(--txt); outline:none;
+  }
+  input:focus{border-color:var(--accent2)}
+  .go{
+    padding:0 26px; font-size:16px; font-weight:800; border:none; border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),#ff7a3c); color:#fff; cursor:pointer;
+    box-shadow:0 8px 24px rgba(255,77,109,.35);
+  }
+  .go:active{transform:translateY(1px)}
+  .hint{color:var(--muted); font-size:12px; margin-top:12px; text-align:center}
+
+  .counter{margin:26px 0 8px; font-size:14px; color:var(--muted); height:20px}
+  .counter b{color:var(--accent); font-variant-numeric:tabular-nums}
+
+  .feed{width:min(620px,94vw); display:flex; flex-direction:column; gap:8px; margin-top:6px}
+  .item{
+    display:flex; align-items:center; gap:10px; background:var(--card);
+    border:1px solid #223055; border-radius:10px; padding:10px 12px; font-size:14px;
+    animation:pop .25s ease;
+  }
+  .item .chk{color:var(--ok); font-weight:900}
+  .item .nm{flex:1}
+  .item .tag{color:var(--muted); font-size:11px}
+  @keyframes pop{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+  .shake{animation:shake .4s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+
+  .footer{position:fixed; bottom:8px; left:0; right:0; text-align:center; font-size:11px; color:#45517a}
+</style>
+</head>
+<body>
+
+  <button class="unsub" id="unsub">uitschrijven</button>
+
+  <div class="wrap">
+    <div class="brand">GratisNieuwsbrievenCentrale.nl</div>
+    <h1>Schrijf je in. Gratis. Voor alles.</h1>
+    <p class="sub">Eén adres. Duizenden premium nieuwsbrieven. Nooit meer een saaie inbox. Volledig vrijblijvend*.</p>
+
+    <div class="box">
+      <input id="email" type="email" placeholder="jouw@email.nl" autocomplete="off" spellcheck="false">
+      <button class="go" id="go">GO</button>
+    </div>
+    <div class="hint">*uitschrijven onmogelijk makkelijk, zie knopje rechtsboven 😉</div>
+
+    <div class="counter" id="counter"></div>
+    <div class="feed" id="feed"></div>
+  </div>
+
+  <div class="footer">Een onschuldige grap · er wordt werkelijk niets verstuurd of aangemeld</div>
+
+<script>
+  // Puur cosmetisch. Geen enkel netwerkverzoek. Niets wordt echt verzonden.
+  const newsletters = [
+    ["Kruidvat — Aanbiedingen","wekelijks"],
+    ["Kruidvat — Fotoservice","maandelijks"],
+    ["Bol.com — Dagdeals","dagelijks"],
+    ["Bol.com — Select Voordeel","wekelijks"],
+    ["Amazon.nl — Aanbevolen voor jou","dagelijks"],
+    ["Amazon.nl — Black Friday Deals","seizoen"],
+    ["Albert Heijn — Bonus","wekelijks"],
+    ["Albert Heijn — Allerhande Recepten","wekelijks"],
+    ["Jumbo — Aanbiedingen","wekelijks"],
+    ["Lidl — Folder","wekelijks"],
+    ["Aldi — Actieproducten","wekelijks"],
+    ["Plus — Weekaanbiedingen","wekelijks"],
+    ["Action — Nieuwe Producten","wekelijks"],
+    ["HEMA — Nieuwsbrief","wekelijks"],
+    ["Blokker — Acties","wekelijks"],
+    ["IKEA Family","maandelijks"],
+    ["Gamma — Klusnieuws","wekelijks"],
+    ["Praxis — Aanbiedingen","wekelijks"],
+    ["Karwei — Inspiratie","maandelijks"],
+    ["Hornbach — Projecten","maandelijks"],
+    ["Coolblue — Aanbiedingen","wekelijks"],
+    ["MediaMarkt — Folder","wekelijks"],
+    ["Zalando — Nieuwe Collectie","dagelijks"],
+    ["Wehkamp — Shop Nieuws","dagelijks"],
+    ["Temu — Flash Sale","dagelijks"],
+    ["AliExpress — Superdeals","dagelijks"],
+    ["Shein — New In","dagelijks"],
+    ["Thuisbezorgd.nl — Acties","wekelijks"],
+    ["Booking.com — Deals","wekelijks"],
+    ["Marktplaats — Zoekopdracht-alerts","dagelijks"],
+    ["Etos — Beauty Nieuws","wekelijks"],
+    ["Trekpleister — Weekdeals","wekelijks"],
+    ["Intertoys — Speelgoed","maandelijks"],
+    ["Pets Place — Nieuwsbrief","maandelijks"],
+    ["Groupon — Deals in jouw buurt","dagelijks"],
+    ["Vinted — Prijsverlagingen","dagelijks"],
+    ["Postcode Loterij — Nieuws","maandelijks"],
+    ["Staatsloterij — Trekkingen","maandelijks"],
+    ["Kieskeurig.nl — Prijsalerts","dagelijks"],
+    ["Tweakers — Pricewatch","dagelijks"],
+    ["Rituals — Nieuwsbrief","wekelijks"],
+    ["Douglas — Specials","wekelijks"],
+    ["Bever — Outdoor","maandelijks"],
+    ["Decathlon — Sportnieuws","wekelijks"],
+    ["Smyths Toys — Catalogus","maandelijks"],
+    ["Ticketmaster — Presale Alerts","wekelijks"],
+    ["LinkedIn — Vacature-alerts","dagelijks"],
+    ["Duolingo — Lesherinneringen","dagelijks"],
+    ["Pinterest — Ideeën voor jou","wekelijks"],
+    ["HelloFresh — Kortingen","wekelijks"],
+    ["Picnic — Nieuws","wekelijks"],
+    ["Flink — Acties","wekelijks"],
+    ["NS — Reisinformatie & Acties","wekelijks"],
+    ["Transavia — Ticketdeals","wekelijks"],
+    ["KLM — Flying Blue Nieuws","maandelijks"],
+    ["Corendon — Last Minutes","wekelijks"],
+    ["TUI — Vakantie-inspiratie","wekelijks"],
+    ["Sunweb — Aanbiedingen","wekelijks"],
+    ["Center Parcs — Weekendjes weg","wekelijks"],
+    ["Landal GreenParks — Acties","maandelijks"],
+    ["VakantieVeilingen — Veilingen","dagelijks"],
+    ["Ticketveiling — Dagaanbod","dagelijks"],
+    ["Social Deal — Deals","dagelijks"],
+    ["ANWB — Nieuwsbrief","maandelijks"],
+    ["Kortingscode.nl — Top Codes","wekelijks"],
+    ["Prijsvrij Vakanties — Deals","wekelijks"],
+    ["Nu.nl — Ochtendbriefing","dagelijks"],
+    ["NOS — Nieuwsoverzicht","dagelijks"],
+    ["De Telegraaf — Ochtendeditie","dagelijks"],
+    ["AD — Dagelijkse Nieuwsbrief","dagelijks"],
+    ["Libelle — Nieuwsbrief","wekelijks"],
+    ["Margriet — Puzzels & Prijsvragen","wekelijks"],
+    ["Linda. — Nieuwsbrief","wekelijks"],
+    ["Voetbal International — Transfernieuws","dagelijks"],
+    ["AutoWeek — Nieuws","wekelijks"],
+    ["Funda — Nieuw aanbod","dagelijks"],
+    ["Independer — Bespaartips","maandelijks"],
+    ["Pricewise — Energie Vergelijken","maandelijks"],
+    ["Consumentenbond — Testresultaten","wekelijks"],
+    ["Lyreco — Kantoorartikelen","wekelijks"],
+    ["Bax-shop — Muziekdeals","wekelijks"],
+    ["Alternate — Dagdeals","dagelijks"],
+    ["Mediahuis — Lezersacties","wekelijks"],
+    ["Fonq — Woontrends","wekelijks"],
+    ["Leen Bakker — Folder","wekelijks"],
+    ["Kwantum — Aanbiedingen","wekelijks"],
+    ["Xenos — Nieuwe Collectie","wekelijks"],
+    ["Ochama — Deals","dagelijks"],
+    ["Wish — Aanbevolen","dagelijks"],
+    ["Spotify — Nieuwe Releases","wekelijks"],
+    ["Netflix — Nieuw op Netflix","wekelijks"],
+    ["Videoland — Tips","wekelijks"],
+    ["Hotels.com — Prijsdalingen","wekelijks"],
+    ["Expedia — Reisdeals","wekelijks"]
+  ];
+
+  function shuffle(){
+    for(let i = newsletters.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [newsletters[i], newsletters[j]] = [newsletters[j], newsletters[i]];
+    }
+  }
+  shuffle();
+
+  const feed = document.getElementById('feed');
+  const counter = document.getElementById('counter');
+  const emailEl = document.getElementById('email');
+  let running = false, worse = false, n = 0, idx = 0, timer = null;
+
+  // Nieuw adres = nieuwe ronde
+  function reset(){
+    clearTimeout(timer);
+    running = false; worse = false; n = 0; idx = 0;
+    feed.innerHTML = '';
+    counter.innerHTML = '';
+    document.querySelector('.go').textContent = 'GO';
+    shuffle();
+  }
+
+  function currentEmail(){
+    const v = emailEl.value.trim();
+    return v ? v : "deze inbox";
+  }
+
+  function addOne(){
+    if(idx >= newsletters.length) return false;
+    const [name,tag] = newsletters[idx];
+    idx++;
+    n++;
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = '<span class="chk">✓</span><span class="nm">Aangemeld bij <b>'+name+'</b></span><span class="tag">'+tag+'</span>';
+    feed.prepend(row);
+    while(feed.children.length > 9) feed.removeChild(feed.lastChild);
+    counter.innerHTML = '<b>'+n.toLocaleString('nl-NL')+'</b> nieuwsbrieven toegevoegd aan <b>'+currentEmail()+'</b>…';
+    return true;
+  }
+
+  function finish(){
+    counter.innerHTML = 'Klaar: <b>'+n.toLocaleString('nl-NL')+'</b> nieuwsbrieven toegevoegd aan <b>'+currentEmail()+'</b>.';
+    document.querySelector('.go').textContent = 'klaar ✓';
+  }
+
+  // type="email" accepteert ook "a@b", dus eisen we een domein met extensie
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+
+  function validEmail(){
+    const ok = EMAIL_RE.test(emailEl.value.trim());
+    emailEl.setCustomValidity(ok ? '' : 'Vul een geldig e-mailadres in, bijvoorbeeld naam@voorbeeld.nl');
+    if(!ok) emailEl.reportValidity();
+    return ok;
+  }
+
+  function start(){
+    if(!validEmail()) return;
+    if(idx >= newsletters.length) return;
+    if(running){ // nog harder
+      worse = true;
+      return;
+    }
+    running = true;
+    document.querySelector('.go').textContent = 'bezig…';
+    const tick = ()=>{
+      const burst = worse ? 3 : 1;
+      for(let i=0;i<burst;i++){
+        if(!addOne()){ finish(); return; }
+      }
+      timer = setTimeout(tick, worse ? 180 : 420);
+    };
+    tick();
+  }
+
+  document.getElementById('go').addEventListener('click', start);
+  emailEl.addEventListener('keydown', e=>{ if(e.key==='Enter') start(); });
+  emailEl.addEventListener('input', ()=>{
+    emailEl.setCustomValidity('');
+    if(running || idx > 0) reset();
+  });
+
+  // "Uitschrijven" maakt het natuurlijk alleen maar erger
+  document.getElementById('unsub').addEventListener('click', ()=>{
+    document.body.classList.add('shake');
+    setTimeout(()=>document.body.classList.remove('shake'),400);
+    if(!running) start();
+    worse = true;
+    const row = document.createElement('div');
+    row.className='item';
+    row.innerHTML='<span class="chk" style="color:var(--accent)">✗</span><span class="nm">Uitschrijven mislukt — <b>alle abonnementen verdubbeld</b></span><span class="tag">oeps</span>';
+    feed.prepend(row);
+  });
+</script>
+</body>
+</html>
